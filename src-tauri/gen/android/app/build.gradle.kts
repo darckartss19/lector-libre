@@ -21,6 +21,12 @@ android {
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "org.lectorlibre.reader"
+        manifestPlaceholders["readerLabel"] = "@string/app_name"
+        if (providers.environmentVariable("LECTOR_SCAN_PREVIEW").orNull == "1") {
+            applicationIdSuffix = ".scanpreview"
+            manifestPlaceholders["readerLabel"] = "Lector Libre Escáner"
+            versionNameSuffix = "-scan"
+        }
         testInstrumentationRunner = "org.lectorlibre.reader.AndroidFunctionsTest"
         minSdk = 24
         targetSdk = 37

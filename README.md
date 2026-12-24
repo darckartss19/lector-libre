@@ -4,9 +4,15 @@ Lector gratuito y de código abierto para **Windows, Android, macOS y Linux**, c
 
 **La sincronización con Google Drive está desactivada en todas las plataformas. Está prevista para una versión futura.** Tus libros, progreso y ajustes se guardan en el dispositivo. Puedes trasladarlos mediante una copia ZIP.
 
+**Prueba del escáner de estanterías** · [Android ARM64](https://github.com/darckartss19/lector-libre/releases/download/v0.12.6-scan.1/Lector-Libre-Escaner-0.12.6-arm64.apk) · [Windows x64](https://github.com/darckartss19/lector-libre/releases/download/v0.12.6-scan.1/Lector-Libre-Windows-x64.zip) · [Instrucciones, demostración y límites](docs/escaneo/README.md)
+
 ## Vista previa 0.12.6
 
 [Descargar Lector libre 0.12.6 — Vista previa](https://github.com/darckartss19/lector-libre/releases/tag/v0.12.6-preview.1)
+
+Las compilaciones que incluyen el aviso de actualización consultan [GitHub Releases](https://github.com/darckartss19/lector-libre/releases) al iniciar. En **Personalizar y sincronizar → Actualizaciones de Lector libre** también se puede buscar manualmente, desactivar el aviso al iniciar o abrir la publicación para descargar el instalador.
+
+Para distribuir una actualización, incrementa la versión de la aplicación y publica una versión de GitHub con su instalador compatible adjunto. Se admiten etiquetas como `v0.12.7` y `v0.12.7-linux-preview.1`. Usa los nombres de instalador que aparecen abajo, actualizando el número de versión. El aviso puede incluir versiones preliminares publicadas. Las etiquetas de Git por sí solas y las nuevas revisiones preliminares con el mismo número de aplicación no activan el aviso.
 
 Incluye el creador de imágenes con texto libre, quince fondos fotográficos, la galería simplificada y mejoras de importación, restauración y privacidad.
 
@@ -113,3 +119,11 @@ Para Android consulta [ANDROID.md](ANDROID.md). Los builds predeterminados son p
 El código propio se distribuye bajo [MIT](LICENSE). Las bibliotecas, motores y modelos de terceros conservan sus propias licencias; consulta [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) y los avisos del motor de voz. Las voces descargadas se almacenan por separado.
 
 [Privacidad](PRIVACIDAD.md) · [Cómo contribuir](CONTRIBUTING.md) · [Comprobaciones de esta entrega](VALIDACION.md)
+
+## Vista previa local de la biblioteca física
+
+En el menú, abre **Libros físicos** y elige **Escanear repisa**. Usa una foto frontal, selecciona entre una y ocho filas y ajusta el marco de cada una. Revisa los separadores y pulsa **Leer lomos**. El OCR en español se ejecuta localmente. Revisa los títulos, autores y coincidencias antes de guardar. La detección está pensada para lomos verticales y admite un máximo de cien fichas por foto.
+
+Los recursos estáticos de OCR, ISBN y QR se distribuyen en `public/scan`, con sus avisos y licencias. No requieren instalar Python ni Tesseract en el sistema. Las pruebas de navegador usan el resultado de Vite en `dist`. Compila antes de ejecutarlas. La IA opcional requiere Ollama local y el modelo `qwen3:4b`.
+
+El estante físico se exporta por separado del ZIP digital. Consulta `PRIVACIDAD.md` antes de compartir o sustituir una biblioteca. Estas funciones son experimentales y no se incluyen en las publicaciones antiguas de GitHub.

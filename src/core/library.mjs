@@ -641,6 +641,11 @@ export function importLibrary(json) {
       throw new TypeError("Preferencia de descarga no válida.");
     library.preferences.downloadCloud = preferences.downloadCloud;
   }
+  if ("checkAppUpdates" in preferences) {
+    if (typeof preferences.checkAppUpdates !== "boolean")
+      throw new TypeError("Preferencia no válida.");
+    library.preferences.checkAppUpdates = preferences.checkAppUpdates;
+  }
   if ("firstLineIndent" in preferences) {
     if (typeof preferences.firstLineIndent !== "boolean")
       throw new TypeError("Preferencia de página no válida.");

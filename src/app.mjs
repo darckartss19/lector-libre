@@ -1,3 +1,5 @@
+import { chapterAssistant } from "./reading-room.mjs";
+import { physicalShelf } from "./physical.mjs";
 import { createVerticalReader } from "./vertical-reader.mjs";
 import { icon } from "./icons.mjs";
 import "./style.css";
@@ -25,6 +27,7 @@ import {
   clearSpeechHighlight,
 } from "./speech-navigation.mjs";
 import { settingsMarkup } from "./settings.mjs";
+import { selectAppUpdate, supportsAppUpdates } from "./core/app-updates.mjs";
 import {
   THEMES,
   FONTS,
@@ -112,6 +115,10 @@ const platform = (await invoke("platform_info").catch(() => null)) ?? {
   imageClipboard: true,
 };
 const android = platform.platform === "android";
+const appUpdatesSupported = supportsAppUpdates(platform);
+let appUpdate = null;
+let appUpdateStatus = "";
+let checkingAppUpdate = false;
 const policy = runtimePolicy({
   mobile: platform.mobile,
   deviceMemory: navigator.deviceMemory,
@@ -738,7 +745,7 @@ function shell() {
     )
     .join(
       "",
-    )}<button data-action="create-free-quote">${icon("image")}Crear imagen</button><button data-action="series-groups" class="${route === "series" || (series && route === "library") ? "active" : ""}">${icon("spines")}Sagas<span>${sagas.length}</span></button><button data-action="collections-groups" class="${route === "collections" || (collection && route === "library") ? "active" : ""}">${icon("grid")}Colecciones<span>${collections.length}</span></button></nav><div class="genre-label">ESTANTERÍAS <span>${shelves.length}</span></div><nav class="genres">${
+    )}<button data-action="physical-books">${icon("spines")}Libros físicos</button><button data-action="create-free-quote">${icon("image")}Crear imagen</button><button data-action="series-groups" class="${route === "series" || (series && route === "library") ? "active" : ""}">${icon("spines")}Sagas<span>${sagas.length}</span></button><button data-action="collections-groups" class="${route === "collections" || (collection && route === "library") ? "active" : ""}">${icon("grid")}Colecciones<span>${collections.length}</span></button></nav><div class="genre-label">ESTANTERÍAS <span>${shelves.length}</span></div><nav class="genres">${
     shelves
       .map(
         (g) =>
@@ -1441,7 +1448,7 @@ async function renderPdfReader() {
       )
       .join(
         "",
-      )}</select></label><label class="reader-mode-label">Páginas<select id="pdf-layout"><option value="page" ${layout === "page" ? "selected" : ""}>Una página</option><option value="spread" ${layout === "spread" ? "selected" : ""}>Dos páginas</option></select></label><button data-action="pdf-rotate">Girar</button><button data-action="start-audio" class="primary small" ${parsed.hasText === false ? "disabled" : ""}>${icon("audio")} Escuchar</button><button data-action="audio-from-here" ${parsed.hasText === false ? "disabled" : ""}>Escuchar desde aquí</button><button data-action="book-search" ${parsed.hasText === false ? "disabled" : ""}>Buscar</button><button data-action="book-notes">Notas</button><button data-action="create-quote">Crear tarjeta</button><button data-action="focus-mode" aria-label="Pantalla completa">${icon("fullscreen")}</button></div>${parsed.hasText === false ? '<p class="pdf-text-notice">Este PDF no tiene texto reconocible. Puedes leer sus páginas; la voz y la búsqueda necesitan reconocimiento de texto.</p>' : ""}<div class="reader-body"><div class="reading-pane pdf-reading-pane" tabindex="0"><p class="quiet" role="status">Preparando página…</p></div><aside id="reader-panel" class="reader-panel" ${readerPanel ? "" : "hidden"}></aside></div><footer class="reader-footer"><div class="chapter-controls"><button data-chapter-step="-1">← Anterior</button><span id="reading-page-label" aria-live="polite"></span><button data-chapter-step="1">Siguiente →</button></div><div class="book-progress"><div class="book-progress-meta"><span>Progreso del libro</span><output id="book-progress-label"></output></div><progress id="book-progress" value="0" max="100" aria-label="Progreso del libro"></progress></div></footer></div>`;
+      )}</select></label><label class="reader-mode-label">Páginas<select id="pdf-layout"><option value="page" ${layout === "page" ? "selected" : ""}>Una página</option><option value="spread" ${layout === "spread" ? "selected" : ""}>Dos páginas</option></select></label><button data-action="pdf-rotate">Girar</button><button data-action="start-audio" class="primary small" ${parsed.hasText === false ? "disabled" : ""}>${icon("audio")} Escuchar</button><button data-action="audio-from-here" ${parsed.hasText === false ? "disabled" : ""}>Escuchar desde aquí</button><button data-action="book-search" ${parsed.hasText === false ? "disabled" : ""}>Buscar</button><button data-action="chapter-ai">IA local</button><button data-action="book-notes">Notas</button><button data-action="create-quote">Crear tarjeta</button><button data-action="focus-mode" aria-label="Pantalla completa">${icon("fullscreen")}</button></div>${parsed.hasText === false ? '<p class="pdf-text-notice">Este PDF no tiene texto reconocible. Puedes leer sus páginas; la voz y la búsqueda necesitan reconocimiento de texto.</p>' : ""}<div class="reader-body"><div class="reading-pane pdf-reading-pane" tabindex="0"><p class="quiet" role="status">Preparando página…</p></div><aside id="reader-panel" class="reader-panel" ${readerPanel ? "" : "hidden"}></aside></div><footer class="reader-footer"><div class="chapter-controls"><button data-chapter-step="-1">← Anterior</button><span id="reading-page-label" aria-live="polite"></span><button data-chapter-step="1">Siguiente →</button></div><div class="book-progress"><div class="book-progress-meta"><span>Progreso del libro</span><output id="book-progress-label"></output></div><progress id="book-progress" value="0" max="100" aria-label="Progreso del libro"></progress></div></footer></div>`;
   ui(root.querySelector("#screen"));
   renderReaderPanel();
   if (library.preferences.readingMode === "vertical") {
@@ -1511,7 +1518,7 @@ async function renderReader() {
   appearance();
   const font = library.preferences.font ?? "serif";
   document.querySelector("#screen").innerHTML =
-    `<div class="reader"><header class="reader-header"><button data-action="back" class="text-button">${icon("arrow")} Biblioteca</button><div><h2>${escape(book.title)}</h2><small data-content>${escape(book.author)}</small></div><button data-action="settings" class="text-button">${icon("settings")} Ajustes</button></header><div class="reader-tools"><select id="chapter" aria-label="Capítulo">${parsed.chapters.map((ch, i) => `<option value="${i}" ${i === chapterIndex ? "selected" : ""}>${i + 1}. ${escape(ch.title)}</option>`).join("")}</select>${pdfViewControls()}<button data-action="start-audio" class="primary small" ${parsed.hasText === false ? "disabled" : ""}>${icon("audio")} Escuchar</button><button data-action="audio-from-here" class="small" ${parsed.hasText === false ? "disabled" : ""}>Escuchar desde aquí</button>${readingModeControls()}<button data-action="book-search" ${parsed.hasText === false ? "disabled" : ""}>Buscar</button><button data-action="book-notes">Notas</button><button data-action="create-quote">Crear tarjeta</button><button data-action="focus-mode" aria-label="Pantalla completa">${icon("fullscreen")}</button></div><div class="reader-body"><div class="reading-pane" tabindex="0"><article class="prose ${font} ${parsed.imageBook ? "comic-prose" : ""}" lang="${escape(parsed.language || (library.preferences.speechLanguage !== "auto" ? library.preferences.speechLanguage : "") || "es")}">${chapter.html}</article>${parsed.pdfDocument && !chapter.text.trim() ? '<p class="pdf-text-notice">Esta página no tiene texto reconocible. Puedes verla en Diseño original.</p>' : ""}</div><aside id="reader-panel" class="reader-panel" ${readerPanel ? "" : "hidden"}></aside></div><footer class="reader-footer"><div class="chapter-controls"><button data-chapter-step="-1" ${chapterIndex === 0 ? "disabled" : ""}>← Anterior</button><span id="reading-page-label" aria-live="polite"></span><button data-chapter-step="1" ${chapterIndex === parsed.chapters.length - 1 ? "disabled" : ""}>Siguiente →</button></div><div class="book-progress"><div class="book-progress-meta"><span>Progreso del libro</span><output id="book-progress-label"></output></div><progress id="book-progress" value="0" max="100" aria-label="Progreso del libro"></progress></div></footer></div>`;
+    `<div class="reader"><header class="reader-header"><button data-action="back" class="text-button">${icon("arrow")} Biblioteca</button><div><h2>${escape(book.title)}</h2><small data-content>${escape(book.author)}</small></div><button data-action="settings" class="text-button">${icon("settings")} Ajustes</button></header><div class="reader-tools"><select id="chapter" aria-label="Capítulo">${parsed.chapters.map((ch, i) => `<option value="${i}" ${i === chapterIndex ? "selected" : ""}>${i + 1}. ${escape(ch.title)}</option>`).join("")}</select>${pdfViewControls()}<button data-action="start-audio" class="primary small" ${parsed.hasText === false ? "disabled" : ""}>${icon("audio")} Escuchar</button><button data-action="audio-from-here" class="small" ${parsed.hasText === false ? "disabled" : ""}>Escuchar desde aquí</button>${readingModeControls()}<button data-action="book-search" ${parsed.hasText === false ? "disabled" : ""}>Buscar</button><button data-action="chapter-ai">IA local</button><button data-action="book-notes">Notas</button><button data-action="create-quote">Crear tarjeta</button><button data-action="focus-mode" aria-label="Pantalla completa">${icon("fullscreen")}</button></div><div class="reader-body"><div class="reading-pane" tabindex="0"><article class="prose ${font} ${parsed.imageBook ? "comic-prose" : ""}" lang="${escape(parsed.language || (library.preferences.speechLanguage !== "auto" ? library.preferences.speechLanguage : "") || "es")}">${chapter.html}</article>${parsed.pdfDocument && !chapter.text.trim() ? '<p class="pdf-text-notice">Esta página no tiene texto reconocible. Puedes verla en Diseño original.</p>' : ""}</div><aside id="reader-panel" class="reader-panel" ${readerPanel ? "" : "hidden"}></aside></div><footer class="reader-footer"><div class="chapter-controls"><button data-chapter-step="-1" ${chapterIndex === 0 ? "disabled" : ""}>← Anterior</button><span id="reading-page-label" aria-live="polite"></span><button data-chapter-step="1" ${chapterIndex === parsed.chapters.length - 1 ? "disabled" : ""}>Siguiente →</button></div><div class="book-progress"><div class="book-progress-meta"><span>Progreso del libro</span><output id="book-progress-label"></output></div><progress id="book-progress" value="0" max="100" aria-label="Progreso del libro"></progress></div></footer></div>`;
   ui(document.querySelector("#screen"));
   const pane = document.querySelector(".reading-pane");
   if (library.preferences.readingMode === "vertical") {
@@ -1692,12 +1699,59 @@ function renderSettings() {
       speechAvailable: platform.speech,
       android,
     }) +
+    appUpdatesPanel() +
     backupPanel() +
     (platform.drive
       ? drivePanel()
       : '<section class="panel"><h2>Sincronización con Drive</h2><p>La sincronización con Drive está desactivada en esta versión pública. Estará disponible en una versión futura.</p><p>Tu biblioteca, progreso y ajustes se guardan en este dispositivo. Puedes trasladarlos con una copia ZIP.</p></section>') +
     "</div>";
   ui(screen);
+  renderAppUpdateStatus();
+}
+
+function appUpdatesPanel() {
+  if (!appUpdatesSupported) return "";
+  return `<section class="panel"><h2>Actualizaciones de Lector libre</h2>
+    <p><span>Versión instalada</span> <strong data-content>${escape(platform.releaseVersion)}</strong></p>
+    <label class="check-label"><input type="checkbox" data-preference="checkAppUpdates" ${library.preferences.checkAppUpdates !== false ? "checked" : ""}>Avisar al iniciar si hay una versión nueva</label>
+    <p id="app-update-status" role="status" class="quiet" data-content></p>
+    <div class="button-row"><button data-action="check-app-updates">Buscar actualizaciones</button><button data-action="open-app-release">Abrir GitHub Releases</button></div>
+  </section>`;
+}
+
+function renderAppUpdateStatus() {
+  const status = root.querySelector("#app-update-status");
+  if (!status) return;
+  status.textContent =
+    appUpdate && !checkingAppUpdate && !appUpdateStatus
+      ? `${t("Versión disponible")} ${appUpdate.tag} · ${appUpdate.filename}`
+      : t(appUpdateStatus);
+  root
+    .querySelector('[data-action="check-app-updates"]')
+    .setAttribute("aria-disabled", String(checkingAppUpdate));
+  root.querySelector('[data-action="open-app-release"]').textContent = t(
+    appUpdate ? "Ver descarga compatible" : "Abrir GitHub Releases",
+  );
+}
+
+async function checkAppUpdates(manual = false) {
+  if (!appUpdatesSupported || checkingAppUpdate) return;
+  checkingAppUpdate = true;
+  appUpdateStatus = "Buscando actualizaciones…";
+  renderAppUpdateStatus();
+  try {
+    appUpdate = selectAppUpdate(await invoke("check_app_releases"), platform);
+    appUpdateStatus = appUpdate
+      ? ""
+      : "No hay una versión compatible más reciente.";
+    if (appUpdate && !manual && library.preferences.checkAppUpdates !== false)
+      notify("Hay una actualización disponible en Ajustes.");
+  } catch {
+    appUpdateStatus = "No se pudo consultar GitHub. Inténtalo de nuevo.";
+  } finally {
+    checkingAppUpdate = false;
+    renderAppUpdateStatus();
+  }
 }
 function renderAudio() {
   root.classList.toggle("with-audio", !!queue);
@@ -2424,6 +2478,16 @@ async function handleExtraAction(button) {
     return true;
   }
   switch (button.dataset.action) {
+    case "check-app-updates":
+      await checkAppUpdates(true);
+      return true;
+    case "open-app-release":
+      try {
+        await invoke("open_app_release", { tag: appUpdate?.tag ?? null });
+      } catch {
+        notify("No se pudo abrir GitHub Releases.", true);
+      }
+      return true;
     case "pause-import":
       importPaused = true;
       notify("La importación se pausará al terminar este libro.");
@@ -2506,6 +2570,14 @@ async function handleExtraAction(button) {
       selectedBooks.clear();
       shell();
       notify("Selecciona libros y pulsa Añadir a colección.");
+      break;
+    case "chapter-ai":
+      chapterAssistant(
+        root,
+        t,
+        parsed?.chapters[chapterIndex]?.text ?? "",
+        invoke,
+      );
       break;
     case "book-search":
       readerPanel = readerPanel === "search" ? "" : "search";
@@ -2823,6 +2895,16 @@ root.addEventListener("click", async (event) => {
       case "voice-settings":
         await invoke("mobile_speech", { command: { action: "voiceSettings" } });
         break;
+      case "physical-books":
+        await physicalShelf(
+          root,
+          t,
+          android ? () => invoke("select_cover") : null,
+          library.books,
+          openBook,
+          invoke,
+        );
+        break;
       case "import":
         if (android) scanDocuments();
         else await importFiles();
@@ -3097,9 +3179,13 @@ if (platform.mobile) {
       saveOnBackground().catch((error) => notify(String(error), true));
   });
   window.addEventListener("reader-mobile-back", async () => {
-    const dialog = root.querySelector("dialog[open]");
+    const dialog = Array.from(root.querySelectorAll("dialog[open]")).at(-1);
     if (dialog) {
-      dialog.close();
+      if (
+        !dialog.matches(".ph") ||
+        dialog.dispatchEvent(new Event("cancel", { cancelable: true }))
+      )
+        dialog.close();
       return;
     }
     if (mobileNav.close()) return;
@@ -3187,6 +3273,7 @@ try {
   await persist();
   await refreshAvailability();
   shell();
+  if (library.preferences.checkAppUpdates !== false) void checkAppUpdates();
   diagnostic("frontend.ready", library.books.length);
   diagnostic(
     "performance.startup_ms",

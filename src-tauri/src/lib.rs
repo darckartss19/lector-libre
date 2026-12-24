@@ -1,3 +1,5 @@
+mod app_updates;
+mod reading_ai;
 mod assets;
 mod backup;
 mod book_files;
@@ -159,6 +161,7 @@ pub fn run() {
         .plugin(tauri_plugin_reader_mobile::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .manage(Storage::default())
         .manage(quote_image::QuoteIo::default())
         .manage(speech::Speech::default())
@@ -172,6 +175,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             platform_info,
+            app_updates::check_app_releases,
+            app_updates::open_app_release,
+            reading_ai::reading_assistant,
             mobile_chrome,
             mobile::mobile_speech,
             mobile::mobile_scan,
@@ -221,8 +227,9 @@ pub fn run() {
 }
 
 #[tauri::command]
-fn platform_info() -> Value {
+fn platform_info(app: tauri::AppHandle) -> Value {
     json!({"platform":std::env::consts::OS,"mobile":cfg!(mobile),
+        "architecture":std::env::consts::ARCH,"releaseVersion":app.package_info().version.to_string(),
         "speech":cfg!(windows)||cfg!(target_os="android"),"drive":release_policy::drive_enabled(),"publicPreview":!cfg!(feature="drive-sync"),"imageClipboard":cfg!(desktop)||cfg!(target_os="android")})
 }
 #[tauri::command]

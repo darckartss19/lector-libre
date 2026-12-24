@@ -1,0 +1,6 @@
+b2ec39c8f2b929078232679230ad68c431e21c96504a4e344edb95489c66398c  Lector-Libre-Escaner-0.12.6-arm64.apk
+d5f133c586ec999381de6a4c53930a36f5cca22313cf58cc8a41906fc8efd1fc  Lector-Libre-Escaner-0.12.6-arm64.apk.sha256
+22cc2915a88676a815f7131ea9e86dba035cf691d1e44e099677c138382dfb4f  Lector-Libre-codigo-Android.zip
+b291094167fa601e513aa690831bb4f95e0bafeb9212f54daf609944d2b59eac  Lector-Libre-Windows-x64.zip
+676ad2c1cd205243521611b0feef1760f91defddaaafa1802dd5d81a9e7b26d6  Lector-Libre-Fisicos.html
+aa895b1c2e451762bc9e080ca3693431d4a29e3ff76b25796a431556e49ff551  Estante-prueba.png

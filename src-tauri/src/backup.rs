@@ -276,7 +276,7 @@ fn validate_preferences(p: &Value) -> Result<(), String> {
             }
         }
     }
-    for key in ["downloadCloud", "firstLineIndent"] {
+    for key in ["downloadCloud", "checkAppUpdates", "firstLineIndent"] {
         if p.get(key).is_some_and(|v| !v.is_boolean()) {
             return Err("Una preferencia de la copia no es válida.".into());
         }
