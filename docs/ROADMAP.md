@@ -3,7 +3,7 @@
 | Disponible | En curso | Más adelante |
 | --- | --- | --- |
 | Lectura local, biblioteca física, enlace por foto y OCR en español | Estabilidad de lectura, compatibilidad y comprobaciones automáticas en cada cambio | Evaluar más idiomas para el reconocimiento |
-| Voz en Windows y Android, incluso en PDF escaneados | Comprobar descargas y mejorar los avisos de actualización | Voz nativa en macOS y Linux |
+| Voz en Windows y Android, incluso en PDF escaneados | Validar la lectura local en macOS y Linux | Mejorar los avisos de actualización y la recuperación |
 | Instalación en iPhone y iPad desde Xcode | Documentar las diferencias entre plataformas | Simplificar la distribución en iOS |
 | Copias locales y exportación del estante | Mantener las compilaciones públicas independientes de Drive | Evaluar `drive-sync` opcional con revisión de permisos, conflictos y privacidad |
 

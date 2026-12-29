@@ -7,6 +7,16 @@ En el menú Apple, abre **Acerca de este Mac** para identificar el procesador. N
 
 La versión 0.12.6 incorpora la estantería física, la búsqueda en páginas escaneadas y el enlace de ejemplares de papel con archivos digitales. La lectura en voz alta y la sincronización con Drive siguen desactivadas en Mac. [Guía de uso](escaneo/Portadas-y-estantes.md) · [Sumas SHA-256](https://github.com/darckartss19/lector-libre/releases/tag/v0.12.6)
 
+## Lectura en voz alta en desarrollo
+
+La [rama de voz](https://github.com/darckartss19/lector-libre/tree/feat/voz-mac-linux) añade lectura local. Los instaladores 0.12.6 enlazados arriba son anteriores a este cambio.
+
+macOS usa las voces instaladas del sistema mediante `say`. Para añadir otra, busca las voces en **Ajustes del Sistema → Accesibilidad** y espera a que termine la descarga.
+
+En los ajustes de Lector Libre pulsa **Actualizar voces**, elige una voz del idioma del libro y prueba una frase. Abre un libro y pulsa **Escuchar**. Al reanudar, puede repetirse el fragmento breve que se estaba leyendo al pausar. El texto se procesa en el equipo.
+
+Para verificar la reproducción, desconecta la red y escucha dos páginas, pausa a mitad de una frase, cambia la velocidad y detén la lectura. Repite con un PDF escaneado y comprueba que al cerrar el libro no quede audio sonando.
+
 ## Instalar
 
 Descarga el `.dmg` de tu arquitectura, ábrelo y arrastra Lector libre a Aplicaciones.

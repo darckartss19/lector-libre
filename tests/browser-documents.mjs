@@ -312,6 +312,10 @@ try {
         await page.locator('[data-action="start-audio"]').isDisabled(),
         true,
       );
+      assert.equal(
+        await page.locator('[data-action="audio-from-here"]').isDisabled(),
+        true,
+      );
       await page.locator('[data-action="create-quote"]').click();
       await page.locator("dialog").waitFor();
       await page.locator("[data-quote-close]").first().click();

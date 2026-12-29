@@ -48,9 +48,10 @@ const errors = [],
   requests = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("request", (r) => requests.push(r.url()));
-await installStateBridge(page, { platform: "windows" });
+const platform = process.env.LECTOR_TEST_PLATFORM || "windows";
+await installStateBridge(page, { platform });
 await page.addInitScript(
-  ({ fixture, documents }) => {
+  ({ fixture, documents, platform }) => {
     let id = 0;
     const callbacks = new Map();
     window.saved = fixture;
@@ -115,7 +116,8 @@ await page.addInitScript(
                   id: "test:es",
                   name: "Prueba",
                   language: "es-ES",
-                  engine: "windows",
+                  engine: platform === "windows" ? "windows" : "system",
+                  installed: true,
                 },
               ]
             : null;
@@ -136,7 +138,7 @@ await page.addInitScript(
     window.setInterval = (cb, ms, ...args) =>
       ms === 60000 ? 1 : interval(cb, ms, ...args);
   },
-  { fixture, documents },
+  { fixture, documents, platform },
 );
 const passed = [];
 let current = "bootstrap";
@@ -156,7 +158,10 @@ const back = async () => {
 try {
   await page.goto(url);
   await page.waitForFunction(() =>
-    window.calls.some((c) => c.command === "neural_catalog"),
+    window.calls.some(
+      (c) =>
+        c.command === "speech_command" && c.args.command.action === "voices",
+    ),
   );
   current = "original pages, local fonts and saved progress";
   await open("a");

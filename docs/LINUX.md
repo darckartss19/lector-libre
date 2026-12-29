@@ -4,10 +4,20 @@
 
 Esta versión añade la organización por saga y autor, el enlace entre el ejemplar de papel y el archivo digital y la búsqueda en PDF escaneados. La compilación y el arranque se comprobaron en [Ubuntu 24.04](https://github.com/darckartss19/lector-libre/actions/runs/52535571586).
 
-En Linux, `platform_info` declara `speech: false` y `drive: false`. Este paquete
+En el DEB publicado de la versión 0.12.6, `platform_info` declara `speech: false` y `drive: false`. Este paquete
 no ofrece voz nativa ni sincronización con Google Drive. No contiene los motores,
 scripts o catálogos de voz de Windows. El núcleo compartido y la configuración
 predeterminada de Windows/Android no se modifican para generar el paquete.
+
+## Lectura en voz alta en desarrollo
+
+La [rama de voz](https://github.com/darckartss19/lector-libre/tree/feat/voz-mac-linux) añade lectura local. Los instaladores 0.12.6 enlazados arriba son anteriores a este cambio.
+
+El nuevo paquete DEB requiere `espeak-ng`. Al instalarlo con APT se resuelve esa dependencia. Si compilas desde el código, instala el motor con `sudo apt install espeak-ng` y comprueba la lista con `espeak-ng --voices`.
+
+En los ajustes de Lector Libre pulsa **Actualizar voces**, elige una voz del idioma del libro y prueba una frase. Abre un libro y pulsa **Escuchar**. Al reanudar, puede repetirse el fragmento breve que se estaba leyendo al pausar. El texto se procesa en el equipo.
+
+Para verificar la reproducción, desconecta la red y escucha dos páginas, pausa a mitad de una frase, cambia la velocidad y detén la lectura. Repite con un PDF escaneado y comprueba que al cerrar el libro no quede audio sonando.
 
 ## Instalar el `.deb`
 

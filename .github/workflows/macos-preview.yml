@@ -2,6 +2,11 @@ name: macOS preview
 
 on:
   workflow_dispatch:
+    inputs:
+      cross_arm:
+        description: Build the Apple Silicon installer on Intel when ARM runners are unavailable
+        type: boolean
+        default: false
   push:
     branches: [feat/apple-builds-0.12.6]
   pull_request:
@@ -18,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: macos-preview-${{ github.ref }}
+  group: macos-preview-${{ github.ref }}${{ inputs.cross_arm && '-cross' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +36,7 @@ jobs:
             target: aarch64-apple-darwin
           - runner: macos-15-intel
             target: x86_64-apple-darwin
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ inputs.cross_arm && 'macos-15-intel' || matrix.runner }}
     timeout-minutes: 60
     env:
       LECTOR_TEST_SYSTEM_VOICE: "1"
@@ -57,7 +62,15 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - name: Build and verify the installer
         run: bash scripts/build-macos.sh '${{ matrix.target }}'
+      - name: Verify architecture of the installed binary
+        run: |
+          app="src-tauri/target/${{ matrix.target }}/release/bundle/macos/Lector libre.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          arch="${{ matrix.target }}"
+          arch="${arch%%-*}"
+          lipo "$app/Contents/MacOS/$executable" -verify_arch "${arch/aarch64/arm64}"
       - name: Verify native and frontend startup
+        if: ${{ !inputs.cross_arm || matrix.target == 'x86_64-apple-darwin' }}
         run: python3 scripts/check-macos-startup.py 'src-tauri/target/${{ matrix.target }}/release/bundle/macos/Lector libre.app'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
