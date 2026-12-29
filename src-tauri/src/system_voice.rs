@@ -247,7 +247,7 @@ mod tests {
         let child = Command::new("/bin/sleep").arg("10").spawn().unwrap();
         let mut p = Playback {
             active: Some((key, child)),
-            ..Default::default()
+            voices: Vec::new(),
         };
         assert!(p.finish(key, false).is_none());
         assert_eq!(
