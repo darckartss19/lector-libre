@@ -116,3 +116,26 @@ test("recognizes portable Windows x64 releases without confusing source or simul
     null,
   );
 });
+
+test("selects the matching macOS installer when a stable release has both architectures", () => {
+  const intel = "Lector-libre-0.12.7-macOS-Intel.dmg";
+  const appleSilicon = "Lector-libre-0.12.7-macOS-Apple-Silicon.dmg";
+  const assets = [
+    intel,
+    "Lector-libre-0.12.7-SHA256SUMS.txt",
+    "Lector-libre-0.12.7-codigo-fuente.zip",
+    appleSilicon,
+  ];
+  const platform = { ...windows, platform: "macos" };
+  for (const filenames of [assets, [...assets].reverse()]) {
+    const records = [release("v0.12.7", filenames, { prerelease: false })];
+    for (const [architecture, filename] of [
+      ["x86_64", intel],
+      ["aarch64", appleSilicon],
+    ]) {
+      const update = selectAppUpdate(records, { ...platform, architecture });
+      assert.equal(update?.tag, "v0.12.7");
+      assert.equal(update?.filename, filename);
+    }
+  }
+});
