@@ -361,10 +361,23 @@ try {
   assert.equal(result.observed, 0);
   assert.equal(result.state.fraction, 0);
   assert.equal(result.destroyed, 0);
+  const scrollAfterRefresh = await page.evaluate(async () => {
+    const scrollReader = pagination.createReaderPagination(pane);
+    pane.scrollTop = 300;
+    scrollReader.capture();
+    document.documentElement.style.setProperty("--unrelated", "1");
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+    const before = pane.scrollTop;
+    scrollReader.destroy();
+    return [before, pane.scrollTop];
+  });
+  assert.deepEqual(scrollAfterRefresh, [300, 300]);
   assert.deepEqual(errors, []);
   console.log(
     JSON.stringify({
-      casesPassed: 10,
+      casesPassed: 11,
       pages: true,
       spread: true,
       reflow: true,

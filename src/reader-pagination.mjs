@@ -171,6 +171,7 @@ export function createReaderPagination(
     destroyed = false,
     changing = false,
     lastSignature = "",
+    scrollLayout = "",
     knownScrollTop = pane.scrollTop;
   const originalMode = pane.dataset.readingMode;
 
@@ -374,18 +375,39 @@ export function createReaderPagination(
     notify();
     return hasOffset;
   }
+  function scrollLayoutKey() {
+    const style = win.getComputedStyle(prose);
+    return [
+      pane.clientWidth,
+      pane.clientHeight,
+      pane.scrollHeight,
+      prose.offsetWidth,
+      prose.offsetHeight,
+      style.fontFamily,
+      style.fontSize,
+      style.lineHeight,
+      style.letterSpacing,
+    ].join("|");
+  }
   function refresh(saved = currentLocator) {
     if (destroyed) return;
     changing = true;
     layout();
     changing = false;
     restore(saved);
+    scrollLayout = frame ? "" : scrollLayoutKey();
     notify();
   }
   function queueRefresh() {
     if (pendingFrame || destroyed) return;
     pendingFrame = win.requestAnimationFrame(() => {
       pendingFrame = 0;
+      // Restoring a text anchor snaps a partially visible line to the top.
+      // Keep the exact pixel position when the layout did not change.
+      if (!frame && scrollLayout === scrollLayoutKey()) {
+        onScroll();
+        return;
+      }
       refresh();
     });
   }
@@ -495,6 +517,7 @@ export function createReaderPagination(
       unwrap();
       if (originalMode === undefined) delete pane.dataset.readingMode;
       else pane.dataset.readingMode = originalMode;
+      if (scrollLayout === scrollLayoutKey()) return;
       // A surviving reader remains at the same passage after removing the controller.
       const range = rangeAt(prose, saved.offset);
       const atChapterStart =
