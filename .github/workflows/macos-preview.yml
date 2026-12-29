@@ -57,7 +57,7 @@ jobs:
         run: bash scripts/build-macos.sh '${{ matrix.target }}'
       - name: Verify native and frontend startup
         run: python3 scripts/check-macos-startup.py 'src-tauri/target/${{ matrix.target }}/release/bundle/macos/Lector libre.app'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Lector-libre-0.12.6-${{ matrix.target }}
           path: work/macos-${{ matrix.target }}/
