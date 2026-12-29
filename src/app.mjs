@@ -122,6 +122,10 @@ const platform = (await invoke("platform_info").catch(() => null)) ?? {
   imageClipboard: true,
 };
 const android = platform.platform === "android";
+const systemSpeech = ["macos", "linux"].includes(platform.platform);
+const missingVoice = systemSpeech
+  ? "Revisa las voces del sistema y pulsa Actualizar voces en los ajustes."
+  : "No hay una voz instalada para ese idioma. Descarga una en los ajustes.";
 const appUpdatesSupported = supportsAppUpdates(platform);
 let appUpdate = null;
 let appUpdateStatus = "";
@@ -481,7 +485,7 @@ async function refreshVoices() {
   const installed = await invoke("speech_command", {
     command: { action: "voices" },
   });
-  neuralVoices = await invoke("neural_catalog");
+  neuralVoices = systemSpeech ? [] : await invoke("neural_catalog");
   voices = [
     ...new Map(
       [...installed, ...neuralVoices.filter((v) => v.installed)].map((v) => [
@@ -1741,6 +1745,7 @@ function renderSettings() {
       hasReading: !!current && !!parsed,
       bookLanguage: parsed?.language ?? "",
       speechAvailable: platform.speech,
+      platform: platform.platform,
       android,
     }) +
     appUpdatesPanel() +
@@ -1993,7 +1998,10 @@ async function speakNext() {
   }
   const beforeIndex = active.index,
     beforeOffset = active.offset;
-  const request = active.next(active.voice.startsWith("piper:") ? 350 : 1500);
+  // System voices report completion per utterance, not individual words.
+  const request = active.next(
+    systemSpeech ? 160 : active.voice.startsWith("piper:") ? 350 : 1500,
+  );
   if (
     request &&
     sleepMode === "chapter" &&
@@ -2060,10 +2068,7 @@ async function appendPdfAudio(stream, page) {
 async function playChapters(book, chapters, position, total, stream = null) {
   const voice = selectVoice(voices, library.preferences, book.language);
   if (!voice) {
-    notify(
-      "No hay una voz instalada para ese idioma. Descarga una en los ajustes.",
-      true,
-    );
+    notify(missingVoice, true);
     return false;
   }
   if (queue && !android) {
@@ -2105,10 +2110,7 @@ async function startAudio(position = null) {
   if (
     !selectVoice(voices, library.preferences, source.language || book.language)
   ) {
-    notify(
-      "No hay una voz instalada para ese idioma. Descarga una en los ajustes.",
-      true,
-    );
+    notify(missingVoice, true);
     return;
   }
   stopPdfScan();
@@ -2241,10 +2243,7 @@ async function pauseAudio() {
   } else {
     const voice = selectVoice(voices, library.preferences, parsed?.language);
     if (!voice) {
-      notify(
-        "No hay una voz instalada para ese idioma. Descarga una en los ajustes.",
-        true,
-      );
+      notify(missingVoice, true);
       return;
     }
     queue.voice = voice.id;

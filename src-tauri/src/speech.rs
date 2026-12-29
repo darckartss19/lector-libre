@@ -1,23 +1,32 @@
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub use crate::system_voice::{cancel_running, Speech};
 use serde_json::{json, Value};
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 use std::{
     collections::HashMap,
     io::Write,
     process::{Child, ChildStdin},
-    sync::{mpsc, Arc, Condvar, Mutex},
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    sync::mpsc,
 };
 #[cfg(windows)]
 use std::{
     io::{BufRead, BufReader},
     process::{Command, Stdio},
 };
+use std::{
+    sync::{Arc, Condvar, Mutex},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
 use tauri::{Emitter, Manager};
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 type Waiters = Arc<Mutex<HashMap<String, mpsc::Sender<Value>>>>;
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 struct Host {
     child: Child,
     input: ChildStdin,
     waiters: Waiters,
 }
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 #[derive(Default)]
 pub struct Speech(Mutex<Option<Host>>);
 #[derive(Default)]
@@ -95,6 +104,7 @@ fn timer_duration(minutes: Option<f64>) -> Result<Option<Duration>, String> {
         })
         .transpose()
 }
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn cancel_running(app: &tauri::AppHandle) {
     let state = app.state::<Speech>();
     if let Ok(mut slot) = state.0.lock() {
@@ -132,7 +142,7 @@ pub fn speech_timer(app: tauri::AppHandle, minutes: Option<f64>) -> Result<Value
 pub fn speech_timer_status(app: tauri::AppHandle) -> Result<Value, String> {
     app.state::<SleepTimer>().status()
 }
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn launch(_: &tauri::AppHandle) -> Result<Host, String> {
     Err("La voz para esta plataforma todavía no está disponible.".into())
 }
@@ -211,7 +221,7 @@ fn launch(app: &tauri::AppHandle) -> Result<Host, String> {
     })
 }
 #[tauri::command]
-pub async fn speech_command(app: tauri::AppHandle, mut command: Value) -> Result<Value, String> {
+pub async fn speech_command(app: tauri::AppHandle, command: Value) -> Result<Value, String> {
     #[cfg(target_os = "android")]
     {
         let action = command["action"].as_str().unwrap_or("").to_owned();
@@ -222,8 +232,15 @@ pub async fn speech_command(app: tauri::AppHandle, mut command: Value) -> Result
             Ok(value)
         };
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    return tauri::async_runtime::spawn_blocking(move || {
+        crate::system_voice::execute(app, command)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    #[cfg(not(any(target_os = "android", target_os = "linux", target_os = "macos")))]
     tauri::async_runtime::spawn_blocking(move || {
+        let mut command = command;
         let state = app.state::<Speech>();
         let mut host = state.0.lock().map_err(|e| e.to_string())?;
         let restart = match host.as_mut() {
@@ -259,18 +276,23 @@ pub async fn speech_command(app: tauri::AppHandle, mut command: Value) -> Result
 }
 pub fn stop(app: &tauri::AppHandle) {
     let _ = app.state::<SleepTimer>().arm(None, 0);
-    let state = app.state::<Speech>();
-    if let Ok(mut slot) = state.0.lock() {
-        if let Some(mut host) = slot.take() {
-            let _ = writeln!(
-                host.input,
-                "{{\"requestId\":\"exit\",\"action\":\"shutdown\"}}"
-            );
-            let _ = host.input.flush();
-            let _ = host.child.kill();
-            let _ = host.child.wait();
-        }
-    };
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    cancel_running(app);
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+    {
+        let state = app.state::<Speech>();
+        if let Ok(mut slot) = state.0.lock() {
+            if let Some(mut host) = slot.take() {
+                let _ = writeln!(
+                    host.input,
+                    "{{\"requestId\":\"exit\",\"action\":\"shutdown\"}}"
+                );
+                let _ = host.input.flush();
+                let _ = host.child.kill();
+                let _ = host.child.wait();
+            }
+        };
+    }
 }
 
 #[cfg(test)]

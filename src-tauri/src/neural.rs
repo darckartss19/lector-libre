@@ -42,12 +42,12 @@ fn ready(root: &Path, voice: &Value) -> bool {
 }
 #[tauri::command]
 pub fn neural_catalog(app: tauri::AppHandle) -> Result<Vec<Value>, String> {
-    #[cfg(target_os = "android")]
+    #[cfg(not(windows))]
     {
         let _ = app;
         return Ok(Vec::new());
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(windows)]
     {
         let root = crate::directory(&app)?.join("voices");
         Ok(catalog()["voices"]
@@ -205,6 +205,9 @@ fn unpack(archive: &Path, target: &Path) -> Result<(), String> {
 }
 #[tauri::command]
 pub async fn neural_install(app: tauri::AppHandle, voice_id: String) -> Result<Value, String> {
+    if !cfg!(windows) {
+        return Err("La descarga de voces Piper solo está disponible en Windows.".into());
+    }
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<VoiceDownload>();
         let _guard = state

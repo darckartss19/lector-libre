@@ -6,6 +6,31 @@ export const UI_LANGUAGES = [
 ];
 // Only interface nodes are localized. Book text and user metadata are excluded.
 const entries = [
+  [
+    "Usa las voces instaladas de macOS. Para añadir otra, abre Accesibilidad en Ajustes del Sistema y busca las voces del sistema. Después pulsa Actualizar voces.",
+    "Use installed macOS voices. To add one, open Accessibility in System Settings and look for system voices. Then select Refresh voices.",
+    "Use as vozes instaladas do macOS. Para adicionar outra, abra Acessibilidade nos Ajustes do Sistema e procure as vozes do sistema. Depois toque em Atualizar vozes.",
+  ],
+  [
+    "La lectura usa eSpeak NG sin conexión. Si faltan voces, instala el paquete espeak-ng y pulsa Actualizar voces.",
+    "Reading uses eSpeak NG offline. If voices are missing, install the espeak-ng package and select Refresh voices.",
+    "A leitura usa o eSpeak NG offline. Se faltarem vozes, instale o pacote espeak-ng e toque em Atualizar vozes.",
+  ],
+  [
+    "Al reanudar puedes volver a oír el último fragmento corto.",
+    "When you resume, the last short passage may repeat.",
+    "Ao retomar, o último trecho curto pode se repetir.",
+  ],
+  [
+    "Revisa las voces del sistema y pulsa Actualizar voces en los ajustes.",
+    "Check system voices and select Refresh voices in settings.",
+    "Confira as vozes do sistema e toque em Atualizar vozes nos ajustes.",
+  ],
+  [
+    "La lectura en voz alta no está disponible en esta plataforma.",
+    "Read aloud is unavailable on this platform.",
+    "A leitura em voz alta não está disponível nesta plataforma.",
+  ],
   ...shelfLanguages,
   ["Decorar", "Decorate", "Decorar"],
   ["Guardar decoración", "Save decorations", "Salvar decoração"],

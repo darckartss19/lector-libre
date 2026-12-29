@@ -13,6 +13,8 @@ mod quote_image;
 mod release_policy;
 mod selected_document;
 mod speech;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod system_voice;
 mod state_store;
 use serde_json::{json, Value};
 use state_store::{load_state, save_state, Storage};
@@ -232,7 +234,7 @@ pub fn run() {
 fn platform_info(app: tauri::AppHandle) -> Value {
     json!({"platform":std::env::consts::OS,"mobile":cfg!(mobile),
         "architecture":std::env::consts::ARCH,"releaseVersion":app.package_info().version.to_string(),
-        "speech":cfg!(windows)||cfg!(target_os="android"),"drive":release_policy::drive_enabled(),"publicPreview":!cfg!(feature="drive-sync"),"imageClipboard":cfg!(desktop)||cfg!(target_os="android")})
+        "speech":cfg!(any(windows, target_os="android", target_os="linux", target_os="macos")),"drive":release_policy::drive_enabled(),"publicPreview":!cfg!(feature="drive-sync"),"imageClipboard":cfg!(desktop)||cfg!(target_os="android")})
 }
 #[tauri::command]
 fn mobile_background(_app: tauri::AppHandle) -> Result<(), String> {

@@ -118,7 +118,7 @@ def field(name):
 metadata = {name: field(name) for name in ('Package', 'Version', 'Architecture', 'Depends')}
 if (metadata['Package'], metadata['Version'], metadata['Architecture']) != ('lector-libre', version, 'amd64'):
     raise SystemExit(f'Unexpected package metadata: {metadata}')
-for dependency in ('libc6', 'libssl3', 'libgtk-3-0', 'libwebkit2gtk-4.1-0'):
+for dependency in ('libc6', 'libssl3', 'libgtk-3-0', 'libwebkit2gtk-4.1-0', 'espeak-ng'):
     if dependency not in metadata['Depends']:
         raise SystemExit(f'Missing runtime dependency: {dependency}')
 

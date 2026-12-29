@@ -34,6 +34,7 @@ export function settingsMarkup(
     bookLanguage = "",
     previewing = false,
     speechAvailable = true,
+    platform = "",
     android = false,
   } = {},
 ) {
@@ -84,13 +85,21 @@ export function settingsMarkup(
       <label>Velocidad<select data-preference="rate">${[0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2, 3].map((rate) => `<option value="${rate}" ${p.rate === rate ? "selected" : ""}>${rate}×</option>`).join("")}</select></label>
       <div class="button-row"><button data-action="preview-voice" ${!chosen ? "disabled" : ""}>${previewing ? "Detener" : "Probar voz"}</button><button data-action="refresh-voices">Actualizar voces</button></div>
       <p class="quiet">Elige una voz y escúchala antes de empezar. La preferencia se aplica al iniciar o continuar la lectura.</p>
-      <h3>Voces para descargar</h3><p class="quiet">Descarga cada voz una vez. Después funciona sin internet; el texto del libro se procesa en tu equipo.</p>
+      ${
+        platform === "macos"
+          ? '<p class="quiet">Usa las voces instaladas de macOS. Para añadir otra, abre Accesibilidad en Ajustes del Sistema y busca las voces del sistema. Después pulsa Actualizar voces.</p>'
+          : platform === "linux"
+            ? '<p class="quiet">La lectura usa eSpeak NG sin conexión. Si faltan voces, instala el paquete espeak-ng y pulsa Actualizar voces.</p>'
+            : `      <h3>Voces para descargar</h3><p class="quiet">Descarga cada voz una vez. Después funciona sin internet; el texto del libro se procesa en tu equipo.</p>
       <div class="voice-downloads">${android ? '<button data-action="voice-settings">Descargar voces en Android</button><p class="quiet">Instala los datos de voz desde el motor de texto a voz del teléfono y pulsa Actualizar voces. Se muestran las voces instaladas que funcionan sin conexión.</p>' : downloads.map((v) => `<div class="voice-option"><div><strong data-content>${esc(v.name)}</strong><small>${esc(languageName(v.language, p.uiLanguage))} · ${Math.ceil(v.size / 1048576)} MB</small></div><button data-install-voice="${esc(v.id)}" ${downloading ? "disabled" : ""}>Descargar voz</button></div>`).join("") || (available.length ? "<p>Instalada</p>" : "<p>No hay una voz descargable para este idioma. Puedes usar una voz compatible instalada en Windows.</p>")}</div>
       <p id="voice-download-progress" role="status" class="quiet">${downloading ? "Preparando la descarga de voz…" : ""}</p>
+`
+      }
+      ${platform === "macos" || platform === "linux" ? '<p class="quiet">Al reanudar puedes volver a oír el último fragmento corto.</p>' : ""}
       <p class="quiet">${android ? "La voz continúa con la pantalla apagada o al cambiar de aplicación. Puedes controlarla desde la notificación. Quitar Lector libre de las aplicaciones recientes detiene la voz y guarda la posición." : "La voz sigue leyendo al minimizar la aplicación o cambiar de ventana. Cerrar Lector libre detiene la voz y conserva la posición."}</p>
       <p class="quiet">No se crean archivos de audiolibro.</p>
     </section>`
-        : `<section class="panel voice-panel"><h2>Lectura en voz alta</h2><p>La voz para Android estará disponible en una próxima versión. Puedes probar la lectura y la organización sin conexión.</p></section>`
+        : `<section class="panel voice-panel"><h2>Lectura en voz alta</h2><p>La lectura en voz alta no está disponible en esta plataforma.</p></section>`
     }
     <section class="panel page-panel"><div class="page-panel-heading"><h2>Personalización de páginas</h2><button data-action="reset-page" class="small">Restablecer página</button></div>
       <div class="page-customization"><div class="page-controls">

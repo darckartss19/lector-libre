@@ -6,14 +6,14 @@
     "homepage": "https://github.com/darckartss19/lector-libre",
     "category": "Education",
     "shortDescription": "Lector local de libros y documentos",
-    "longDescription": "Vista previa para Linux con biblioteca y lectura local. La voz nativa y Google Drive no están disponibles en esta plataforma.",
+    "longDescription": "Biblioteca local con lectura en voz alta sin conexión mediante eSpeak NG.",
     "resources": {
       "../LICENSE": "LICENSE",
       "../THIRD_PARTY_NOTICES.txt": "THIRD_PARTY_NOTICES.txt"
     },
     "linux": {
       "deb": {
-        "depends": ["libc6 (>= 2.39)", "libssl3t64 | libssl3"],
+        "depends": ["libc6 (>= 2.39)", "libssl3t64 | libssl3", "espeak-ng"],
         "section": "education",
         "priority": "optional",
         "files": {
