@@ -180,6 +180,25 @@ const entries = [
     "Check for a new version on startup",
     "Avisar ao iniciar se houver uma nova versão",
   ],
+  ["Canal de actualizaciones", "Update channel", "Canal de atualizações"],
+  ["Estable", "Stable", "Estável"],
+  ["Estable y beta", "Stable and beta", "Estável e beta"],
+  [
+    "Estable, beta y nocturna",
+    "Stable, beta and nightly",
+    "Estável, beta e noturna",
+  ],
+  [
+    "Las versiones beta y nocturnas pueden tener fallos. La descarga y la instalación son manuales.",
+    "Beta and nightly releases may have bugs. You download and install updates manually.",
+    "As versões beta e noturnas podem apresentar falhas. O download e a instalação são manuais.",
+  ],
+  ["Novedades de la versión", "Release notes", "Novidades da versão"],
+  [
+    "No se pudo guardar el canal en este dispositivo.",
+    "Could not save the update channel on this device.",
+    "Não foi possível salvar o canal neste dispositivo.",
+  ],
   ["Buscar actualizaciones", "Check for updates", "Buscar atualizações"],
   [
     "Buscando actualizaciones…",

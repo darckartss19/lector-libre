@@ -6,7 +6,7 @@ Google Drive está desactivado en los instaladores públicos y en los comandos d
 
 Los diagnósticos del lector son locales y registran eventos y medidas de rendimiento; no incluyen títulos, rutas, texto de libros ni credenciales, y no se envían automáticamente a un servidor.
 
-En las compilaciones con aviso de actualización, la app consulta el listado público de versiones en GitHub al iniciar o cuando pulsas **Buscar actualizaciones**. La consulta no envía títulos, progreso, archivos, preferencias ni credenciales de Lector libre. Puedes desactivar la consulta al iniciar desde **Actualizaciones de Lector libre**. Para descargar el instalador, la app abre GitHub en tu navegador.
+En las compilaciones con aviso de actualización, la app consulta el listado público de versiones en GitHub al iniciar o cuando pulsas **Buscar actualizaciones**. La consulta no envía títulos, progreso, archivos, preferencias ni credenciales de Lector libre. Puedes desactivar la consulta al iniciar desde **Actualizaciones de Lector libre**. En la rama de desarrollo, el canal elegido se guarda en el dispositivo y se aplica al listado recibido. No se incluye en la copia de tu biblioteca. El extracto de novedades se muestra como texto y no carga imágenes ni enlaces externos. Para descargar el instalador, la app abre GitHub en tu navegador.
 
 La lectura con voces offline se realiza en el dispositivo mediante el motor instalado. Descargar motores o datos de voz requiere internet y depende de sus proveedores y licencias. No se crean archivos permanentes de audiolibro.
 

@@ -2094,3 +2094,9 @@ dialog blockquote {
 body:has(#audio-bar:not(.hidden)) .import-job {
   bottom: 100px;
 }
+
+#update-details p,
+#app-update-status {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

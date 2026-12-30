@@ -1,16 +1,37 @@
 const releaseTag =
-  /^v(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-[\da-z]+(?:[.-][\da-z]+)*)?$/i;
+  /^v(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-(?:(?:macos|linux|windows|android)-)?(nightly|preview|beta|rc)\.(\d{1,12}))?$/;
+
+const stages = { nightly: 0, preview: 1, beta: 2, rc: 3, stable: 4 };
+
+function installedParts(version) {
+  if (typeof version !== "string") return null;
+  const legacy = /^v?(\d+\.\d+\.\d+)-scan\.\d+(?:-multiplataforma)?$/.exec(
+    version,
+  );
+  if (!legacy) return versionParts(version);
+  const parts = versionParts(legacy[1]);
+  return parts && [...parts.slice(0, 3), -1, 0];
+}
 
 function versionParts(version) {
   if (typeof version !== "string") return null;
-  return releaseTag
-    .exec(version.startsWith("v") ? version : `v${version}`)
-    ?.slice(1, 4)
-    .map(Number);
+  const match = releaseTag.exec(
+    version.startsWith("v") ? version : "v" + version,
+  );
+  if (!match) return null;
+  const [, major, minor, patch, stage = "stable", build = "0"] = match;
+  return [+major, +minor, +patch, stages[stage], +build];
 }
 
 function compareVersions(left, right) {
-  return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+  for (let i = 0; i < left.length; i++) {
+    if (left[i] !== right[i]) return left[i] - right[i];
+  }
+  return 0;
+}
+
+export function updateChannel(value) {
+  return value === "nightly" || value === "beta" ? value : "stable";
 }
 
 function installerPattern({ platform, architecture }) {
@@ -40,12 +61,17 @@ function installerPattern({ platform, architecture }) {
 
 export function supportsAppUpdates(platform) {
   return Boolean(
-    versionParts(platform.releaseVersion) && installerPattern(platform),
+    installedParts(platform.releaseVersion) && installerPattern(platform),
   );
 }
 
-export function selectAppUpdate(releases, platform) {
-  const installed = versionParts(platform.releaseVersion);
+export function selectAppUpdate(releases, platform, channel = "stable") {
+  const minimumStage = {
+    stable: stages.stable,
+    beta: stages.preview,
+    nightly: stages.nightly,
+  }[updateChannel(channel)];
+  const installed = installedParts(platform.releaseVersion);
   const installer = installerPattern(platform);
   if (!installed || !installer || !Array.isArray(releases)) return null;
 
@@ -60,7 +86,13 @@ export function selectAppUpdate(releases, platform) {
     const tag = release.tag_name;
     if (typeof tag !== "string" || !releaseTag.test(tag)) continue;
     const version = versionParts(tag);
-    if (compareVersions(version, installed) <= 0) continue;
+    const stage = version[3];
+    if (
+      release.prerelease !== (stage !== stages.stable) ||
+      stage < minimumStage ||
+      compareVersions(version, installed) <= 0
+    )
+      continue;
     const asset =
       Array.isArray(release.assets) &&
       release.assets.find(
@@ -71,16 +103,16 @@ export function selectAppUpdate(releases, platform) {
           installer.test(file.name),
       );
     if (!asset) continue;
-    const priority = selected ? compareVersions(version, selected.version) : 1;
-    if (
-      priority > 0 ||
-      (priority === 0 && selected.prerelease && !release.prerelease)
-    ) {
+    if (!selected || compareVersions(version, selected.version) > 0) {
       selected = {
         tag,
         version,
         prerelease: release.prerelease,
         filename: asset.name,
+        notes:
+          typeof release.body === "string"
+            ? release.body.trim().slice(0, 1200)
+            : "",
       };
     }
   }

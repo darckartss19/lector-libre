@@ -31,7 +31,7 @@ function release(tag_name, filenames, options = {}) {
   return {
     tag_name,
     draft: false,
-    prerelease: true,
+    prerelease: tag_name.includes("-"),
     assets: filenames.map((name) => ({ state: "uploaded", name })),
     ...options,
   };
@@ -78,7 +78,7 @@ test("selects the correct macOS, Android and Linux packages", () => {
     release("v0.12.7-linux-preview.1", ["lector-libre_0.12.7_amd64.deb"]),
   ];
   const find = (platform, architecture) =>
-    selectAppUpdate(records, { ...windows, platform, architecture });
+    selectAppUpdate(records, { ...windows, platform, architecture }, "beta");
   assert.equal(find("macos", "x86_64").tag, "v0.12.7-macos-preview.1");
   assert.equal(find("macos", "aarch64").tag, "v0.12.8-macos-preview.1");
   assert.match(find("android", "aarch64").filename, /arm64\.apk$/);
@@ -114,5 +114,70 @@ test("recognizes portable Windows x64 releases without confusing source or simul
   assert.equal(
     selectAppUpdate(records, { ...platform, architecture: "aarch64" }),
     null,
+  );
+});
+
+test("stable is the default and experiments require an explicit channel", () => {
+  const build = (tag, options) =>
+    release(tag, ["Lector-Libre-0.13.0-Windows-x64.zip"], options);
+  const list = [
+    build("v0.17.0-scan.1"),
+    build("v0.16.0-beta.1", { prerelease: false }),
+    build("v0.15.0", { prerelease: true }),
+    build("v0.14.0-nightly.3"),
+    build("v0.13.0-beta.10"),
+    build("v0.13.0-beta.2"),
+    build("v0.12.7"),
+  ];
+  assert.equal(selectAppUpdate(list, windows).tag, "v0.12.7");
+  assert.equal(selectAppUpdate(list, windows, "bad").tag, "v0.12.7");
+  assert.equal(selectAppUpdate(list, windows, "beta").tag, "v0.13.0-beta.10");
+  assert.equal(
+    selectAppUpdate(list, windows, "nightly").tag,
+    "v0.14.0-nightly.3",
+  );
+  assert.equal(selectAppUpdate(list.slice(0, -1), windows), null);
+  const installed = { ...windows, releaseVersion: "0.13.0-beta.9" };
+  assert.equal(selectAppUpdate(list, installed, "beta").tag, "v0.13.0-beta.10");
+  assert.equal(selectAppUpdate([build("v0.13.0")], installed).tag, "v0.13.0");
+  assert.equal(
+    selectAppUpdate([build("v0.13.0-beta.8")], installed, "beta"),
+    null,
+  );
+  assert.equal(
+    selectAppUpdate(
+      [build("v0.13.0-beta.1"), build("v0.13.0-rc.1")],
+      windows,
+      "beta",
+    ).tag,
+    "v0.13.0-rc.1",
+  );
+});
+
+test("selects separate Mac packages even if asset order changes", () => {
+  const names = [
+    "Lector-Libre-0.13.0-macOS-Apple-Silicon.dmg",
+    "Lector-Libre-0.13.0-macOS-Intel.dmg",
+  ];
+  for (const assets of [names, [...names].reverse()]) {
+    for (const [i, architecture] of ["aarch64", "x86_64"].entries()) {
+      assert.equal(
+        selectAppUpdate([release("v0.13.0", assets)], {
+          ...windows,
+          platform: "macos",
+          architecture,
+        }).filename,
+        names[i],
+      );
+    }
+  }
+});
+
+test("legacy scan installations can move to the stable build of the same version", () => {
+  const records = [release("v0.12.6", ["Lector-Libre-0.12.6-Windows-x64.zip"])];
+  assert.equal(
+    selectAppUpdate(records, { ...windows, releaseVersion: "0.12.6-scan.12" })
+      .tag,
+    "v0.12.6",
   );
 });

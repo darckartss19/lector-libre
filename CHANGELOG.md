@@ -2,6 +2,9 @@
 
 ## Próxima versión
 
+- Los avisos de GitHub usan el canal estable de forma predeterminada. Puedes incluir versiones beta o nocturnas en cada dispositivo y leer las novedades antes de abrir GitHub.
+- Lectura local en Mac y Linux. Se desactivan los controles de voz en cómics CBZ sin texto y se mantiene la posición al actualizar la vista sin cambios de tamaño.
+
 - El aviso de actualizaciones de Windows x64 también reconoce el paquete portátil terminado en `-Windows-x64.zip`. Los archivos de código y simulador quedan excluidos.
 
 ## 0.12.6 · Versión estable

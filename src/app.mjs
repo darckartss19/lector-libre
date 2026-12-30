@@ -34,7 +34,11 @@ import {
   clearSpeechHighlight,
 } from "./speech-navigation.mjs";
 import { settingsMarkup } from "./settings.mjs";
-import { selectAppUpdate, supportsAppUpdates } from "./core/app-updates.mjs";
+import {
+  selectAppUpdate,
+  supportsAppUpdates,
+  updateChannel,
+} from "./core/app-updates.mjs";
 import {
   THEMES,
   FONTS,
@@ -127,6 +131,13 @@ const missingVoice = systemSpeech
   ? "Revisa las voces del sistema y pulsa Actualizar voces en los ajustes."
   : "No hay una voz instalada para ese idioma. Descarga una en los ajustes.";
 const appUpdatesSupported = supportsAppUpdates(platform);
+const channelKey = "lector-libre.update-channel";
+let channel = "stable";
+try {
+  channel = updateChannel(localStorage.getItem(channelKey));
+} catch {
+  // Keep stable updates available when local storage is blocked.
+}
 let appUpdate = null;
 let appUpdateStatus = "";
 let checkingAppUpdate = false;
@@ -1770,7 +1781,16 @@ function appUpdatesPanel() {
   return `<section class="panel"><h2>Actualizaciones de Lector libre</h2>
     <p><span>Versión instalada</span> <strong data-content>${escape(platform.releaseVersion)}</strong></p>
     <label class="check-label"><input type="checkbox" data-preference="checkAppUpdates" ${library.preferences.checkAppUpdates !== false ? "checked" : ""}>Avisar al iniciar si hay una versión nueva</label>
+    <label><span>Canal de actualizaciones</span>
+      <select id="update-channel">
+        <option value="stable">Estable</option>
+        <option value="beta">Estable y beta</option>
+        <option value="nightly">Estable, beta y nocturna</option>
+      </select>
+    </label>
+    <p class="quiet">Las versiones beta y nocturnas pueden tener fallos. La descarga y la instalación son manuales.</p>
     <p id="app-update-status" role="status" class="quiet" data-content></p>
+    <details id="update-details" hidden><summary>Novedades de la versión</summary><p data-content></p></details>
     <div class="button-row"><button data-action="check-app-updates">Buscar actualizaciones</button><button data-action="open-app-release">Abrir GitHub Releases</button></div>
   </section>`;
 }
@@ -1778,6 +1798,13 @@ function appUpdatesPanel() {
 function renderAppUpdateStatus() {
   const status = root.querySelector("#app-update-status");
   if (!status) return;
+  const selector = root.querySelector("#update-channel");
+  selector.value = channel;
+  selector.disabled = checkingAppUpdate;
+  const details = root.querySelector("#update-details");
+  details.hidden = !appUpdate?.notes;
+  if (details.hidden) details.open = false;
+  details.querySelector("p").textContent = appUpdate?.notes ?? "";
   status.textContent =
     appUpdate && !checkingAppUpdate && !appUpdateStatus
       ? `${t("Versión disponible")} ${appUpdate.tag} · ${appUpdate.filename}`
@@ -1793,10 +1820,15 @@ function renderAppUpdateStatus() {
 async function checkAppUpdates(manual = false) {
   if (!appUpdatesSupported || checkingAppUpdate) return;
   checkingAppUpdate = true;
+  appUpdate = null;
   appUpdateStatus = "Buscando actualizaciones…";
   renderAppUpdateStatus();
   try {
-    appUpdate = selectAppUpdate(await invoke("check_app_releases"), platform);
+    appUpdate = selectAppUpdate(
+      await invoke("check_app_releases"),
+      platform,
+      channel,
+    );
     appUpdateStatus = appUpdate
       ? ""
       : "No hay una versión compatible más reciente.";
@@ -3520,6 +3552,19 @@ root.addEventListener("input", (event) => {
 });
 root.addEventListener("change", async (event) => {
   const el = event.target;
+  if (el.id === "update-channel") {
+    const next = updateChannel(el.value);
+    try {
+      localStorage.setItem(channelKey, next);
+      channel = next;
+      appUpdate = null;
+      appUpdateStatus = "";
+    } catch {
+      notify("No se pudo guardar el canal en este dispositivo.", true);
+    }
+    renderAppUpdateStatus();
+    return;
+  }
   if (["pdf-view", "pdf-zoom", "pdf-layout"].includes(el.id)) {
     captureReading();
     const key = {

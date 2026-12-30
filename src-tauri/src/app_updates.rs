@@ -13,6 +13,7 @@ pub struct Release {
     draft: bool,
     prerelease: bool,
     assets: Vec<Asset>,
+    body: Option<String>,
 }
 
 #[derive(Deserialize, Serialize)]
